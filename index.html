@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>이종훈 공리적 시론 - 김언 「자세」 최종 궤적</title>
+    <style>
+        body { margin: 0; background-color: #050505; color: #fff; font-family: 'Pretendard', sans-serif; overflow: hidden; }
+        #ui { position: absolute; top: 20px; left: 20px; z-index: 10; background: rgba(0,0,0,0.8); padding: 15px; border: 1px solid #00ffff; border-radius: 5px; }
+        .label { font-size: 11px; color: #00ffff; margin: 3px 0; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <h2 style="margin:0; font-size:1rem;">Kim Eon - 「Posture」 Axiomatic Trajectory</h2>
+        <div class="label">X: Macroscopic Deviation (Axiomatic)</div>
+        <div class="label">Y: Microscopic Texture (Density)</div>
+        <div class="label">Z: Affective Depth (-inf)</div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 종훈의 설계 데이터 입력 ---
+        const rawData = [
+            { text: "예고하듯이", x: 10, y: 8, z: -5 },      // -a
+            { text: "잠재적으로", x: -8, y: 6, z: -5 },      // -a
+            { text: "움직이지 않는다", x: 3, y: 5, z: -8 },  // -b (>a)
+            { text: "정지/예고", x: 2, y: 2, z: -6.5 },      // a < z < b
+            { text: "십 년 전", x: 9, y: 9, z: -12 },       // -c (>a)
+            { text: "수백 년 각오", x: 5, y: 7, z: -12 },    // -c
+            { text: "정지", x: 2, y: 2, z: 0 },
+            { text: "손목/발목 취약", x: 10, y: 3, z: -60 }, // -inf
+            { text: "성기 탈락", x: 9, y: 7, z: -15 },      // -d
+            { text: "머리 탈락", x: 9, y: 9, z: -18 },      // -e (>d)
+            { text: "표정 굳힘", x: 9, y: 9, z: -20 },      // -f (>e)
+            { text: "떨어져 나감", x: 2, y: 2, z: 0 },
+            { text: "마모/부서짐", x: 8, y: 3, z: 0, mixed: true },
+            { text: "다시 예고", x: 3, y: 2, z: -25 },      // -g (>b)
+            { text: "잠시(돌)", x: 10, y: 3, z: -60 }       // -inf (contradiction)
+        ];
+
+        // Scene Setup
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        camera.position.set(20, 20, 30);
+
+        // Helper
+        scene.add(new THREE.GridHelper(40, 40, 0x111111, 0x222222));
+        
+        // 궤적 생성
+        const points = rawData.map(d => new THREE.Vector3(d.x, d.y, d.z));
+        const curve = new THREE.CatmullRomCurve3(points);
+        const curvePoints = curve.getPoints(300);
+        const geometry = new THREE.BufferGeometry().setFromPoints(curvePoints);
+        
+        const material = new THREE.LineBasicMaterial({ color: 0x00ffff });
+        const line = new THREE.Line(geometry, material);
+        scene.add(line);
+
+        // 노드 시각화
+        rawData.forEach((d, i) => {
+            const dotGeo = new THREE.SphereGeometry(0.3);
+            let color = 0x00ffff;
+            if (d.z <= -60) color = 0xff0000; // 싱귤래리티 (빨간색)
+            if (d.mixed) color = 0xffaa00;    // 마모된 색상
+
+            const dotMat = new THREE.MeshBasicMaterial({ color: color });
+            const dot = new THREE.Mesh(dotGeo, dotMat);
+            dot.position.set(d.x, d.y, d.z);
+            scene.add(dot);
+
+            // 특이점 효과 (수직 낙하선)
+            if (d.z <= -60) {
+                const beamGeo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(d.x, d.y, 0),
+                    new THREE.Vector3(d.x, d.y, -100)
+                ]);
+                const beam = new THREE.Line(beamGeo, new THREE.LineDashedMaterial({ color: 0xff0000, dashSize: 1, gapSize: 1 }));
+                beam.computeLineDistances();
+                scene.add(beam);
+            }
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
